@@ -1,0 +1,131 @@
+# Central selector registry. Each key maps to an ORDERED list of fallbacks;
+# the first selector that matches wins. When BookMyShow changes its layout,
+# edit this file only. Selectors are best-effort and must be verified against
+# real saved pages (tests/fixtures/real/).
+#
+# Prefix "text=" means Playwright text selector; everything else is CSS.
+
+urls:
+  base: "https://in.bookmyshow.com"
+  city_movies: "https://in.bookmyshow.com/explore/movies-{city}"
+  # Tried in order. {slug} e.g. "example-movie", {event_code} e.g. "ET00123456", {yyyymmdd}.
+  showtimes:
+    - "https://in.bookmyshow.com/movies/{city}/{slug}/buytickets/{event_code}/{yyyymmdd}"
+    - "https://in.bookmyshow.com/buytickets/{slug}-{city}/movie-{city_code}-{event_code}-MT/{yyyymmdd}"
+  booktickets: "https://in.bookmyshow.com/booktickets/{venue_code}/{session_id}"
+  # Regex used to find movie links on the city page: group(1)=slug, group(2)=event code
+  movie_link_regex: "/movies/{city}/([a-z0-9-]+)/(ET\\d{{6,10}})"
+
+city_codes:
+  coimbatore: COIM
+
+# Availability normalisation. Numeric codes are BookMyShow-internal and UNVERIFIED:
+# tune them against real saved pages (tests/fixtures/real/).
+status_map:
+  "0": sold_out
+  "1": available
+  "2": filling_fast
+  "3": almost_full
+  available: available
+  filling fast: filling_fast
+  fast filling: filling_fast
+  almost full: almost_full
+  sold out: sold_out
+  housefull: sold_out
+  full: sold_out
+# Substrings of CSS class names on DOM showtime pills -> status
+status_class_keywords:
+  sold: sold_out
+  disabled: sold_out
+  grey: sold_out
+  almost: almost_full
+  red: almost_full
+  fast: filling_fast
+  filling: filling_fast
+  orange: filling_fast
+  yellow: filling_fast
+  available: available
+  green: available
+
+session:
+  logged_out_marker:
+    - "text=Sign in"
+    - "[data-testid='sign-in']"
+  logged_in_marker:
+    - "[data-testid='profile-icon']"
+    - "img[alt*='profile' i]"
+    - "text=Hi,"
+  captcha_marker:
+    - "iframe[src*='recaptcha']"
+    - "iframe[src*='hcaptcha']"
+    - "iframe[src*='challenges.cloudflare.com']"
+    - "#challenge-form"
+    - "#cf-challenge-running"
+    - "text=Attention Required!"
+    - "text=Cloudflare"
+    - "text=Checking your browser"
+    - "text=Verify you are human"
+  block_marker:
+    - "text=Access Denied"
+    - "text=too many requests"
+
+showtimes:
+  # Parsed from HTML (selectolax CSS, not Playwright)
+  venue_block:
+    - "[data-testid='venue-card']"
+    - "li.list[data-name]"
+    - "div.venue-list > div"
+  venue_name:
+    - "[data-testid='venue-name']"
+    - "a.__venue-name"
+    - ".venue-name"
+  showtime_item:
+    - "[data-testid='showtime-pill']"
+    - "a.showtime-pill"
+    - "div.showtime-pill-container a"
+  showtime_time:
+    - "[data-testid='showtime-time']"
+    - ".__text"
+  # Attributes that may carry state on a showtime pill
+  attr_session_id: ["data-session-id", "data-sessionid"]
+  attr_availability: ["data-availability", "data-availstatus", "data-status"]
+  attr_price: ["data-price-list", "data-cat-popup"]
+  attr_href: ["href", "data-href"]
+  embedded_state_script:
+    - "script#__NEXT_DATA__"
+    - "script[type='application/json']"
+  # JS globals scanned with raw_decode: window.<NAME> = {...}
+  embedded_state_globals: ["__INITIAL_STATE__", "__PRELOADED_STATE__", "__APOLLO_STATE__"]
+
+seat_flow:
+  seat_count_dialog: ["[data-testid='seat-quantity-popup']", "#popQty", "#quantity-1", "#quantity-2", "#quantity-4", "text=How many seats?", "text=Select Seats"]
+  seat_count_option: ["[data-testid='seat-count-{n}']", "#pop_{n}", "li[data-quantity='{n}']", "#quantity-{n}", "li:text-is('{n}')"]
+  select_seats_button: ["text=Select Seats", "#proceed-Qty", "[data-testid='select-seats-button']"]
+  terms_accept: ["text=Accept", "#btnPopupAccept"]
+  seat_layout: ["[data-testid='seat-layout']", "#layout", "table.setmain", "canvas"]
+  seat_available: ["a._available", "[data-seat-status='available']", "div.seat.available"]
+  pay_button_on_layout: ["[data-testid='pay-button']", "#btmcntbook", "text=/Pay ₹/", "text=/Pay Rs\\.?/", "button:has-text('Pay')", "text=Book"]
+
+summary:
+  container: ["#summary-info", "[data-testid='order-summary']", "#order-summary", ".summary-container"]
+  movie: ["[data-testid='summary-movie']", ".__movie-name", "#strEvtName"]
+  venue: ["[data-testid='summary-venue']", ".__venue-name", "#strVenName"]
+  datetime: ["[data-testid='summary-datetime']", ".__show-time", "#strDate"]
+  seats: ["[data-testid='summary-seats']", ".__seat-info", "#strSeatInfo"]
+  ticket_count: ["[data-testid='summary-ticket-count']", ".__ticket-count", "#strQty"]
+  total: ["#desktop-footer", "#price-info", "[data-testid='summary-total']", ".__total-amount", "#strTotal"]
+  proceed: ["text=Proceed", "#prePay"]
+  hold_timer: ["[data-testid='seat-hold-timer']", ".__timer", "#timer"]
+
+payment:
+  method_item: ["[data-testid='payment-option']", ".payment-option", "li.pay-option"]
+  upi_option: ["text=Pay by any UPI App", "text=UPI", "text=Google Pay", "[data-id='UPI']", "[data-label*='UPI' i]", "li:has-text('UPI')"]
+  upi_qr_option: ["text=Scan QR code", "text=/Scan QR/i"]
+  upi_input: ["input[placeholder*='UPI' i]", "input[placeholder*='VPA' i]", "input[name*='upi' i]", "input[id*='upi' i]", "#upi-id", "[data-testid='upi-input']"]
+  pay_button: ["[data-testid='pay-now']", "text=Verify and Pay", "text=Verify & Pay", "text=/^Pay(\\s+Now|\\s*₹|\\s*Rs\\.?\\s*\\d)/i", "text=Make Payment", "button:has-text('Pay')"]
+  awaiting_approval_marker: ["text=/Scan the QR code/i", "text=Time Remaining", "text=/approve.*(app|request)/i", "text=/complete.*payment/i", "text=Waiting", "text=/request sent/i"]
+
+confirmation:
+  success: ["text=Booking Confirmed", "text=/booking (is )?confirmed/i", "[data-testid='booking-success']"]
+  failure: ["text=/payment (has )?failed/i", "text=Transaction Failed", "[data-testid='booking-failed']"]
+  booking_id: ["[data-testid='booking-id']", "text=/Booking ID/i"]

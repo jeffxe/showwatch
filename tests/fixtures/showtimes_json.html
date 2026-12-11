@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- SYNTHETIC fixture modelled on BookMyShow's embedded-state layout. Replace/augment
+     with real saved pages in tests/fixtures/real/ to validate selectors. -->
+<html><head><title>Example Movie - Coimbatore - Book Tickets</title></head>
+<body>
+<div id="root">Loading...</div>
+<script>
+window.__INITIAL_STATE__ = {
+  "showtimesByEvent": {
+    "currentDateCode": "20261121",
+    "showDates": [{"dateCode": "20261121"}, {"dateCode": "20261122"}],
+    "venues": [
+      {
+        "VenueName": "INOX: Brookefields Mall, Coimbatore",
+        "VenueCode": "INBR",
+        "ShowTimes": [
+          {"ShowTime": "10:30 AM", "SessionId": "1001", "AvailStatus": "1", "ShowDateCode": "20261121",
+           "Categories": [{"PriceDesc": "Silver", "CurPrice": "190.00", "AvailStatus": "1"}]},
+          {"ShowTime": "06:45 PM", "SessionId": "1002", "AvailStatus": "1", "ShowDateCode": "20261121",
+           "Categories": [{"PriceDesc": "Silver", "CurPrice": "190.00", "AvailStatus": "1"},
+                          {"PriceDesc": "Gold", "CurPrice": "250.00", "AvailStatus": "1"}]},
+          {"ShowTime": "10:00 PM", "SessionId": "1003", "AvailStatus": "0", "ShowDateCode": "20261121",
+           "Categories": [{"PriceDesc": "Silver", "CurPrice": "190.00", "AvailStatus": "0"}]}
+        ]
+      },
+      {
+        "VenueName": "Cinepolis: Fun Republic Mall, Coimbatore",
+        "VenueCode": "CPFR",
+        "ShowTimes": [
+          {"ShowTime": "07:15 PM", "SessionId": "2001", "AvailStatus": "2", "ShowDateCode": "20261121",
+           "Categories": [{"PriceDesc": "Premium", "CurPrice": "350.00", "AvailStatus": "2"}]},
+          {"ShowTime": "09:30 PM", "SessionId": "2002", "AvailStatus": "3", "ShowDateCode": "20261121",
+           "Categories": [{"PriceDesc": "Regular", "CurPrice": "180.00", "AvailStatus": "0"},
+                          {"PriceDesc": "Executive", "CurPrice": "280.00", "AvailStatus": "1"}]}
+        ]
+      },
+      {
+        "VenueName": "KG Cinemas: Coimbatore",
+        "VenueCode": "KGCB",
+        "ShowTimes": [
+          {"ShowTime": "08:00 PM", "SessionId": "3001", "AvailStatus": "1", "ShowDateCode": "20261121",
+           "Categories": [{"PriceDesc": "Gold", "CurPrice": "150.00", "AvailStatus": "1"}]}
+        ]
+      },
+      {
+        "VenueName": "Broadway Cinemas: Coimbatore",
+        "VenueCode": "BWCB",
+        "ShowTimes": [
+          {"ShowTime": "07:00 PM", "SessionId": "4001", "AvailStatus": "1", "ShowDateCode": "20261121",
+           "Categories": [{"PriceDesc": "Elite", "CurPrice": "200.00", "AvailStatus": "1"}]}
+        ]
+      },
+      {
+        "VenueName": "Karpagam Theatres 4K Dolby Atmos: Coimbatore",
+        "VenueCode": "KRPG",
+        "EventDimension": "3D",
+        "ShowTimes": [
+          {"ShowTime": "06:30 PM", "SessionId": "5001", "AvailStatus": "1", "ShowDateCode": "20261121",
+           "Categories": [{"PriceDesc": "First Class", "CurPrice": "160.00", "AvailStatus": "1"}]}
+        ]
+      }
+    ]
+  }
+};
+</script>
+</body></html>

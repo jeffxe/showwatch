@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShowWatch — Cinema Booking Assistant</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #e11d48;
+      --accent-subtle: #ffe4e6;
+      --accent-hover: #be123c;
+      --success: #059669;
+      --success-subtle: #d1fae5;
+      --warning: #d97706;
+      --warning-subtle: #fef3c7;
+      --danger: #dc2626;
+      --danger-subtle: #fee2e2;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 16px -2px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 10px 25px -4px rgba(0, 0, 0, 0.08);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0f17;
+        --surface: #141c2e;
+        --surface-subtle: #1a243b;
+        --border: #23304c;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --accent: #f43f5e;
+        --accent-subtle: rgba(244, 63, 94, 0.15);
+        --accent-hover: #fb7185;
+        --success: #10b981;
+        --success-subtle: rgba(16, 185, 129, 0.15);
+        --warning: #f59e0b;
+        --warning-subtle: rgba(245, 158, 11, 0.15);
+        --danger: #ef4444;
+        --danger-subtle: rgba(239, 68, 68, 0.15);
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+        --shadow-md: 0 4px 16px -2px rgba(0, 0, 0, 0.35);
+        --shadow-lg: 0 10px 25px -4px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 400;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+      min-height: 100vh;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 20px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Ambient Live YouTube Background */
+    .yt-bg-wrap {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: 0;
+      pointer-events: none;
+      background: #06090f;
+    }
+
+    .yt-bg-wrap iframe {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100vw;
+      height: 56.25vw;
+      min-height: 100vh;
+      min-width: 177.78vh;
+      transform: translate(-50%, -50%) scale(1.06);
+      border: 0;
+      pointer-events: none;
+    }
+
+    .yt-bg-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(6, 10, 20, 0.32) 0%, rgba(6, 10, 20, 0.06) 30%, rgba(6, 10, 20, 0.06) 70%, rgba(6, 10, 20, 0.38) 100%);
+    }
+
+    body.bg-video-off .yt-bg-wrap,
+    body.bg-video-off .yt-bg-scrim {
+      display: none;
+    }
+
+    body.bg-video-on {
+      --text: #f8fafc;
+      --text-muted: rgba(226, 232, 240, 0.80);
+      --border: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Cinematic Minimal HUD Top Bar & Bottom Dock */
+    .hud-top {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      border-radius: 999px;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 0;
+    }
+
+    .hud-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .hud-brand-name {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .hud-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      opacity: 0.7;
+    }
+
+    .center-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .center-stage > * {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .target-dock {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      border-radius: 20px;
+      padding: 16px 22px;
+    }
+
+    .dock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 24px;
+    }
+
+    .dock-col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 120px;
+    }
+
+    .dock-col + .dock-col {
+      padding-left: 20px;
+      border-left: 1px solid var(--border);
+    }
+
+    .dock-label {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .dock-val {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dock-sub {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .dock-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .dock-theatres {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @media (max-width: 767px) {
+      .app-container {
+        padding: 14px 14px 20px;
+      }
+      .hud-top {
+        border-radius: 20px;
+        padding: 12px 14px;
+      }
+      .dock-col + .dock-col {
+        padding-left: 0;
+        border-left: 0;
+      }
+    }
+
+    body.bg-video-on .hud-top,
+    body.bg-video-on .target-dock,
+    body.bg-video-on .status-section,
+    body.bg-video-on .card {
+      background: rgba(8, 12, 22, 0.34);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+      color: #f8fafc;
+    }
+
+    body.bg-video-on .theatre-pill,
+    body.bg-video-on .toggle-wrapper,
+    body.bg-video-on .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+
+    body.bg-video-on .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    body.bg-video-on .status-pill {
+      backdrop-filter: blur(8px);
+    }
+
+    body.bg-video-on .drawer,
+    body.bg-video-on .modal-card {
+      background: rgba(11, 15, 26, 0.92);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+
+    body.bg-video-on .form-input,
+    body.bg-video-on .dryrun-output {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+    }
+
+    body.bg-video-on .form-input::placeholder {
+      color: rgba(226, 232, 240, 0.5);
+    }
+
+    body.bg-video-on .form-input:focus {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--accent);
+    }
+
+    body.bg-video-on .reorder-item {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+    }
+
+    body.bg-video-on .reorder-btn {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+    }
+
+    body.bg-video-on .reorder-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    body.bg-video-on .drawer-close {
+      color: rgba(226, 232, 240, 0.78);
+    }
+
+    body.bg-video-on .drawer-close:hover {
+      color: #ffffff;
+    }
+
+    body.bg-video-on #drawerError {
+      background: rgba(239, 68, 68, 0.18) !important;
+      color: #fecaca !important;
+      border: 1px solid rgba(239, 68, 68, 0.38);
+    }
+
+    /* Top Navigation / Brand */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .brand-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* Status Pill and Countdown */
+    .status-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .status-section {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      transition: all 0.25s ease;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: currentColor;
+      position: relative;
+    }
+
+    .pulse-dot::after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      right: -3px;
+      bottom: -3px;
+      border-radius: 50%;
+      background-color: currentColor;
+      opacity: 0.4;
+      animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.9); opacity: 0.6; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    /* Status Pill Colors */
+    .pill-watching { background: var(--success-subtle); color: var(--success); }
+    .pill-matched { background: var(--warning-subtle); color: var(--warning); }
+    .pill-approval { background: var(--danger-subtle); color: var(--danger); }
+    .pill-booked { background: var(--success-subtle); color: var(--success); }
+    .pill-stopped { background: var(--surface-subtle); color: var(--text-muted); }
+    .pill-stopped .pulse-dot::after { display: none; }
+
+    .countdown-text {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .countdown-timer {
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Action Controls */
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-subtle);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .btn-secondary:hover {
+      background: var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger-subtle);
+      border-color: transparent;
+      color: var(--danger);
+    }
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    /* Auto Payment Switch */
+    .toggle-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: var(--border);
+      transition: .2s;
+      border-radius: 20px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      transition: .2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(16px);
+    }
+
+    /* Urgent Payment Request Banner */
+    .urgent-banner {
+      display: none;
+      background: var(--danger);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 24px rgba(225, 29, 72, 0.3);
+      animation: banner-glow 2s infinite alternate;
+    }
+
+    @keyframes banner-glow {
+      from { box-shadow: 0 4px 16px rgba(225, 29, 72, 0.25); }
+      to { box-shadow: 0 8px 30px rgba(225, 29, 72, 0.55); }
+    }
+
+    .urgent-banner.visible {
+      display: block;
+    }
+
+    .urgent-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .urgent-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .urgent-timer {
+      background: rgba(0, 0, 0, 0.25);
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .urgent-body {
+      font-size: 0.875rem;
+      opacity: 0.95;
+      line-height: 1.5;
+    }
+
+    /* Confirmed Booking Success Banner — Doctor Doom / Doomsday Armored Theme */
+    .confirmed-banner {
+      display: none;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(120% 90% at 50% 0%, rgba(16, 255, 160, 0.16) 0%, rgba(6, 78, 59, 0.12) 45%, rgba(6, 10, 14, 0.94) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.48);
+      color: #ecfdf5;
+      border-radius: 22px;
+      padding: 26px 28px 22px;
+      margin-bottom: 24px;
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.65),
+        0 0 42px rgba(16, 185, 129, 0.28),
+        inset 0 1px 0 rgba(167, 243, 208, 0.22);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transform-style: preserve-3d;
+    }
+
+    .confirmed-banner.visible {
+      display: block;
+    }
+
+    .confirmed-banner.doom-animate {
+      animation: doomCardReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .confirmed-banner::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      background: linear-gradient(
+        115deg,
+        transparent 25%,
+        rgba(52, 211, 153, 0.22) 46%,
+        rgba(236, 253, 245, 0.35) 50%,
+        rgba(52, 211, 153, 0.18) 54%,
+        transparent 75%
+      );
+      transform: translateX(-140%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .confirmed-banner.doom-animate::before {
+      animation: doomShimmer 1.45s 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .doom-embers-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.85;
+    }
+
+    .doom-portal-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 140px;
+      height: 140px;
+      margin: -70px 0 0 -70px;
+      border-radius: 999px;
+      border: 2px solid rgba(52, 211, 153, 0.9);
+      box-shadow: 0 0 36px rgba(16, 255, 160, 0.75), inset 0 0 24px rgba(16, 255, 160, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .confirmed-banner.doom-animate .doom-portal-ring {
+      animation: doomPortalBurst 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .confirmed-content {
+      position: relative;
+      z-index: 3;
+    }
+
+    .confirmed-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed rgba(52, 211, 153, 0.32);
+    }
+
+    .confirmed-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .doom-kicker {
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #6ee7b7;
+      text-shadow: 0 0 12px rgba(16, 255, 160, 0.55);
+    }
+
+    .confirmed-title {
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #f0fdf4;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .doom-crest {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      transform: rotate(45deg);
+      background: #34d399;
+      box-shadow: 0 0 16px #10ff9d;
+      flex-shrink: 0;
+    }
+
+    .booking-id-pill {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #022c22;
+      border: 1px solid rgba(167, 243, 208, 0.65);
+      padding: 6px 16px;
+      border-radius: 9999px;
+      font-size: 0.9375rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.45);
+    }
+
+    .confirmed-banner.doom-animate .booking-id-pill {
+      animation: doomStamp 0.55s 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .confirmed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      font-size: 0.9rem;
+    }
+
+    .confirmed-grid div strong {
+      color: rgba(167, 243, 208, 0.72);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .confirmed-grid div span {
+      color: #f8fafc;
+      font-weight: 500;
+    }
+
+    .doom-footer-bar {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(52, 211, 153, 0.16);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .doom-seat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .doom-seat-chip {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #a7f3d0;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .confirmed-banner.doom-animate .doom-seat-chip {
+      animation: doomChipIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes doomCardReveal {
+      0% {
+        opacity: 0;
+        transform: perspective(900px) rotateX(12deg) scale(0.9) translateY(18px);
+        filter: brightness(1.5) saturate(1.4);
+      }
+      60% {
+        opacity: 1;
+        transform: perspective(900px) rotateX(-2deg) scale(1.015) translateY(-2px);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(900px) rotateX(0deg) scale(1) translateY(0);
+        filter: brightness(1) saturate(1);
+      }
+    }
+
+    @keyframes doomPortalBurst {
+      0% {
+        opacity: 0.95;
+        transform: scale(0.25);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(4.8);
+      }
+    }
+
+    @keyframes doomShimmer {
+      0% { transform: translateX(-140%); }
+      100% { transform: translateX(160%); }
+    }
+
+    @keyframes doomStamp {
+      0% {
+        opacity: 0;
+        transform: scale(1.65) rotate(-6deg);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(0.95) rotate(1deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes doomChipIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.85);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Target Grid */
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+
+    .target-item {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .target-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .target-value {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .target-theatres-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .theatre-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.8125rem;
+      font-weight: 400;
+    }
+
+    /* Live Shows Table */
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+
+    th {
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    td {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-matched { background: var(--success-subtle); color: var(--success); }
+    .badge-rejected { background: var(--surface-subtle); color: var(--text-muted); }
+    .badge-available { background: var(--success-subtle); color: var(--success); }
+    .badge-fast-filling { background: var(--warning-subtle); color: var(--warning); }
+    .badge-sold-out { background: var(--danger-subtle); color: var(--danger); }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    /* Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .timeline-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      position: relative;
+    }
+
+    .timeline-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .timeline-content {
+      flex: 1;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    .timeline-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+
+    .timeline-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .timeline-time {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline-desc {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    /* Settings Drawer */
+    .drawer-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      z-index: 201;
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.active {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    .drawer-close {
+      background: transparent;
+      border: none;
+      font-size: 1.25rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px;
+    }
+
+    .drawer-body {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-input {
+      font-family: inherit;
+      font-size: 0.875rem;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+
+    .reorder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .reorder-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.875rem;
+    }
+
+    .reorder-btns {
+      display: flex;
+      gap: 4px;
+    }
+
+    .reorder-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .drawer-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Modal / Alert Dialog */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(3px);
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .modal-body {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Dry Run Results Modal */
+    .dryrun-output {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-family: monospace;
+      font-size: 0.8125rem;
+      max-height: 320px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body class="bg-video-on">
+  <div class="yt-bg-wrap" id="ytBgWrap" aria-hidden="true">
+    <iframe
+      id="ytBgFrame"
+      src="https://www.youtube.com/embed/f17J3AXVK5w?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=f17J3AXVK5w&iv_load_policy=3&disablekb=1&fs=0"
+      title="Background Live Stream"
+      allow="autoplay; encrypted-media"
+      referrerpolicy="strict-origin-when-cross-origin"
+    ></iframe>
+  </div>
+  <div class="yt-bg-scrim" id="ytBgScrim" aria-hidden="true"></div>
+
+  <!-- CSRF Session Token embedded from server -->
+  <script>
+    window.__SHOWWATCH_TOKEN__ = "{{SESSION_TOKEN}}";
+  </script>
+
+  <div class="app-container">
+    <!-- Top Floating Glass HUD -->
+    <header class="hud-top">
+      <div class="hud-meta">
+        <div class="hud-brand">
+          <span class="hud-mark"></span>
+          <span class="hud-brand-name">ShowWatch</span>
+        </div>
+        <span class="hud-divider"></span>
+        <div class="status-pill pill-stopped" id="statusPill" style="padding: 5px 12px; font-size: 0.8125rem;">
+          <span class="pulse-dot"></span>
+          <span id="statusLabel">Stopped</span>
+        </div>
+        <div class="countdown-text" id="countdownContainer" style="font-size: 0.8125rem;">
+          <span style="color: var(--text-muted);">Next</span>
+          <span class="countdown-timer" id="nextCheckTimer" style="font-size: 0.8125rem;">--:--</span>
+        </div>
+        <div class="heartbeat-text" style="font-size: 0.75rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px;">
+          <span id="heartbeatTimer" style="font-weight: 600; color: var(--text);">Active</span>
+          <span id="staleHeartbeatBadge" class="badge badge-sold-out" style="display: none; font-size: 0.7rem; padding: 2px 8px;">STALE</span>
+          <span id="failureCodeBadge" class="badge badge-sold-out" style="display: none; font-size: 0.7rem; padding: 2px 8px;"></span>
+          <span id="loginSessionBadge" class="badge badge-available" style="font-size: 0.7rem; padding: 2px 8px;">Login OK</span>
+        </div>
+      </div>
+
+      <div class="controls-group" style="gap: 8px;">
+        <div class="toggle-wrapper" title="Trigger UPI payment automatically on match" style="padding: 5px 10px; border-radius: 999px; font-size: 0.75rem;">
+          <span>Auto Pay</span>
+          <label class="switch">
+            <input type="checkbox" id="toggleAutoPay" onchange="handleAutoPayToggle(this)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <button class="btn btn-primary" id="btnStart" onclick="startWatcher()" style="padding: 6px 14px; border-radius: 999px; font-size: 0.8125rem;">Start</button>
+        <button class="btn btn-danger" id="btnStop" onclick="stopWatcher()" style="display: none; padding: 6px 14px; border-radius: 999px; font-size: 0.8125rem;">Stop</button>
+        <button class="btn btn-secondary" id="btnDryRun" onclick="runDryRun()" style="padding: 6px 12px; border-radius: 999px; font-size: 0.8125rem;">Dry Run</button>
+        <button class="btn btn-secondary" id="btnSettings" onclick="openDrawer()" style="padding: 6px 12px; border-radius: 999px; font-size: 0.8125rem;">Settings</button>
+        <button class="btn btn-secondary" id="btnToggleBg" onclick="toggleBgVideo()" style="padding: 6px 12px; border-radius: 999px; font-size: 0.8125rem;">BG: On</button>
+      </div>
+    </header>
+
+    <!-- Open Center Stage (only shows urgent payment / confirmed banners when active) -->
+    <main class="center-stage">
+      <!-- Urgent Payment Request Banner -->
+      <div class="urgent-banner" id="urgentBanner">
+        <div class="urgent-header">
+          <div class="urgent-title">
+            <span>Approve payment in your UPI app now</span>
+          </div>
+          <div class="urgent-timer" id="urgentTimer">08:00</div>
+        </div>
+        <p class="urgent-body" id="urgentDesc">
+          ShowWatch has held your selected seats and requested payment via UPI collect.
+          Please open your Google Pay / UPI app immediately and tap Approve before the timer expires.
+        </p>
+        <div id="urgentUpiWrap" style="display:none; margin-top:12px;">
+          <a id="urgentUpiBtn" href="#" style="display:inline-flex; align-items:center; gap:8px; background:#ffffff; color:#be123c; font-weight:600; font-size:0.875rem; padding:8px 16px; border-radius:999px; text-decoration:none; box-shadow:0 4px 12px rgba(0,0,0,0.2);">Open in UPI App</a>
+        </div>
+        <div id="urgentQrWrap" style="display:none; margin-top:14px;">
+          <img id="urgentQrImg" alt="UPI Payment QR" style="max-width:420px; width:100%; border-radius:10px; border:2px solid rgba(255,255,255,0.4);" />
+        </div>
+      </div>
+
+      <!-- Confirmed Booking Success Banner (Doomsday Theme) -->
+      <div class="confirmed-banner" id="confirmedBanner">
+        <canvas class="doom-embers-canvas" id="doomEmbersCanvas" aria-hidden="true"></canvas>
+        <div class="doom-portal-ring" aria-hidden="true"></div>
+        <div class="confirmed-content">
+          <div class="confirmed-header">
+            <div class="confirmed-title-wrap">
+              <span class="doom-kicker">DOOMSDAY // TICKETS SECURED</span>
+              <div class="confirmed-title">
+                <span class="doom-crest"></span>
+                <span>Tickets Confirmed</span>
+              </div>
+            </div>
+            <div class="booking-id-pill" id="confirmedBookingId">WPKR5KM</div>
+          </div>
+          <div class="confirmed-grid">
+            <div><strong>Movie</strong><span id="confirmedMovie">Avengers: Doomsday (MS-Infinity Vsn 3D)</span></div>
+            <div><strong>Venue & Screen</strong><span id="confirmedVenue">Karpagam Grandplex: Sundarapuram • LUXON LED</span></div>
+            <div><strong>Showtime</strong><span id="confirmedShowtime">Sat, 19 Dec | 03:10 PM</span></div>
+            <div><strong>Seats & Total</strong><span id="confirmedSeats">5 Tickets (ELITE — G7, G8, G9, G10, G11) • ₹1731.90</span></div>
+          </div>
+          <div class="doom-footer-bar">
+            <div class="doom-seat-chips" id="doomSeatChips"></div>
+            <button class="btn btn-secondary" type="button" onclick="replayDoomReveal()" style="padding: 4px 12px; border-radius: 999px; font-size: 0.75rem; border-color: rgba(52, 211, 153, 0.35); color: #a7f3d0;">Replay Reveal</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Floating Glass Target Dock -->
+    <section class="target-dock">
+      <div class="dock-row">
+        <div class="dock-col">
+          <span class="dock-label">Movie</span>
+          <span class="dock-val" id="targetMovie">Avengers: Doomsday</span>
+          <span class="dock-sub" id="targetFormat">English • 2D, 3D</span>
+        </div>
+        <div class="dock-col">
+          <span class="dock-label">Date & Window</span>
+          <span class="dock-val" id="targetDates">2026-12-17</span>
+          <span class="dock-sub" id="targetTimeWindow">18:00 - 23:59</span>
+        </div>
+        <div class="dock-col">
+          <span class="dock-label">Seats</span>
+          <span class="dock-val" id="targetSeats">5 tickets (contiguous)</span>
+          <span class="dock-sub" id="targetBudget">Max ₹600 / tkt (₹3750 total)</span>
+        </div>
+      </div>
+      <div class="dock-footer">
+        <div class="dock-theatres" id="targetTheatres">
+          <!-- Theatres populated by JS -->
+        </div>
+        <button class="btn btn-secondary" style="padding: 4px 12px; border-radius: 999px; font-size: 0.75rem;" onclick="openDrawer()">Edit</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Settings Drawer -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+  <div class="drawer" id="settingsDrawer">
+    <div class="drawer-header">
+      <h3 class="drawer-title">Target Preferences</h3>
+      <button class="drawer-close" onclick="closeDrawer()">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div id="drawerError" style="display: none; background: var(--danger-subtle); color: var(--danger); padding: 10px; border-radius: var(--radius-sm); font-size: 0.8125rem;"></div>
+      <div class="form-group">
+        <label class="form-label">Movie Title</label>
+        <input type="text" class="form-input" id="cfgMovieName">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Event Code (BookMyShow)</label>
+        <input type="text" class="form-input" id="cfgEventCode">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Movie Slug</label>
+        <input type="text" class="form-input" id="cfgMovieSlug">
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="form-group">
+          <label class="form-label">Language</label>
+          <input type="text" class="form-input" id="cfgLanguage">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Format</label>
+          <input type="text" class="form-input" id="cfgFormat">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Target Dates (comma separated YYYY-MM-DD)</label>
+        <input type="text" class="form-input" id="cfgDates">
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="form-group">
+          <label class="form-label">Time Start (HH:MM)</label>
+          <input type="text" class="form-input" id="cfgTimeStart">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Time End (HH:MM)</label>
+          <input type="text" class="form-input" id="cfgTimeEnd">
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="form-group">
+          <label class="form-label">Seat Count</label>
+          <input type="number" class="form-input" id="cfgSeatCount" min="1" max="10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Max Price / Ticket (₹)</label>
+          <input type="number" class="form-input" id="cfgMaxTicketPrice">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Theatres (Priority Order)</label>
+        <div class="reorder-list" id="theatresReorderList"></div>
+        <div style="display: flex; gap: 6px; margin-top: 6px;">
+          <input type="text" class="form-input" id="newTheatreInput" placeholder="Add theatre name" style="flex: 1;">
+          <button class="btn btn-secondary" onclick="addTheatre()">Add</button>
+        </div>
+      </div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn btn-secondary" onclick="closeDrawer()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save Configuration</button>
+    </div>
+  </div>
+
+  <!-- Auto-Pay Confirmation Modal -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-card">
+      <h3 class="modal-title">Enable Automatic Payment?</h3>
+      <p class="modal-body">
+        When enabled, ShowWatch will immediately choose contiguous seats and send a UPI collect request to your payment app as soon as a matching showtime opens.
+        <br><br>
+        <strong>Note:</strong> You will still need to tap Approve in your UPI app. ShowWatch will never enter PINs or passwords.
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="cancelAutoPay()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmAutoPay()">Enable Auto Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dry Run Result Modal -->
+  <div class="modal-overlay" id="dryRunModal">
+    <div class="modal-card" style="max-width: 580px;">
+      <h3 class="modal-title">Dry Run Inspection</h3>
+      <div class="dryrun-output" id="dryRunOutput">Running check...</div>
+      <div class="modal-actions" style="margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="closeDryRunModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pollIntervalSeconds = 120;
+    let secondsToNextCheck = 120;
+    let holdTimerRemaining = null;
+    let qrLoaded = false;
+    let theatresList = [];
+    let pendingAutoPayState = false;
+
+    // Send authorized POST requests with per-session token
+    async function apiPost(endpoint, data = {}) {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-ShowWatch-Token': window.__SHOWWATCH_TOKEN__ || '',
+        },
+        body: JSON.stringify(data),
+      });
+      if (resp.status === 403) {
+        return {
+          success: false,
+          error: 'Session expired (dashboard restarted) — please refresh the page (F5) and try again.',
+        };
+      }
+      try {
+        return await resp.json();
+      } catch (e) {
+        return {
+          success: false,
+          error: `Unexpected server response (${resp.status})`,
+        };
+      }
+    }
+
+    // UI Updates
+    function updateStatusUI(data) {
+      const pill = document.getElementById('statusPill');
+      const label = document.getElementById('statusLabel');
+      const btnStart = document.getElementById('btnStart');
+      const btnStop = document.getElementById('btnStop');
+      const urgentBanner = document.getElementById('urgentBanner');
+      const urgentTimer = document.getElementById('urgentTimer');
+
+      const state = data.state || 'IDLE';
+      const isRunning = data.is_running;
+
+      // Reset pill classes
+      pill.className = 'status-pill';
+
+      if (state === 'WATCHING') {
+        pill.classList.add('pill-watching');
+        label.textContent = 'Watching';
+      } else if (state === 'MATCHED') {
+        pill.classList.add('pill-matched');
+        label.textContent = 'Match found';
+      } else if (state === 'SEATS_SELECTED') {
+        pill.classList.add('pill-matched');
+        label.textContent = 'Seats selected';
+      } else if (state === 'SUMMARY_VERIFIED') {
+        pill.classList.add('pill-matched');
+        label.textContent = 'Summary verified';
+      } else if (state === 'PAYMENT_REQUESTED') {
+        pill.classList.add('pill-approval');
+        label.textContent = 'Awaiting your approval';
+      } else if (state === 'CONFIRMED') {
+        pill.classList.add('pill-booked');
+        label.textContent = 'Booked';
+      } else {
+        pill.classList.add('pill-stopped');
+        label.textContent = isRunning ? 'Watching' : 'Stopped';
+      }
+
+      // Buttons visibility
+      if (isRunning) {
+        btnStart.style.display = 'none';
+        btnStop.style.display = 'inline-flex';
+      } else {
+        btnStart.style.display = 'inline-flex';
+        btnStop.style.display = 'none';
+      }
+
+      // Auto-payment toggle
+      const toggle = document.getElementById('toggleAutoPay');
+      toggle.checked = !!data.auto_payment_enabled;
+
+      // Urgent Banner for Payment
+      const qrWrap = document.getElementById('urgentQrWrap');
+      const qrImg = document.getElementById('urgentQrImg');
+      const upiWrap = document.getElementById('urgentUpiWrap');
+      const upiBtn = document.getElementById('urgentUpiBtn');
+      const urgentDesc = document.getElementById('urgentDesc');
+      if (data.payment_requested && data.hold_remaining_seconds !== null && data.hold_remaining_seconds > 0) {
+        urgentBanner.classList.add('visible');
+        holdTimerRemaining = data.hold_remaining_seconds;
+        formatHoldTimer(holdTimerRemaining);
+        if (data.upi_uri && upiWrap && upiBtn) {
+          upiBtn.href = data.upi_uri;
+          upiWrap.style.display = 'block';
+        } else if (upiWrap) {
+          upiWrap.style.display = 'none';
+        }
+        if (data.qr_available) {
+          urgentDesc.textContent = 'ShowWatch has opened the live BookMyShow UPI QR payment screen. Scan the UPI QR code below, tap Open UPI App on your phone notification, or use the Chrome window before the timer expires.';
+          qrWrap.style.display = 'block';
+          if (!qrLoaded) {
+            qrImg.src = '/api/qr.png?t=' + Date.now();
+            qrLoaded = true;
+          }
+        } else {
+          urgentDesc.textContent = 'ShowWatch has held your selected seats and requested payment via UPI collect. Please open your Google Pay / UPI app immediately and tap Approve before the timer expires.';
+          qrWrap.style.display = 'none';
+          qrLoaded = false;
+        }
+      } else {
+        urgentBanner.classList.remove('visible');
+        qrWrap.style.display = 'none';
+        if (upiWrap) upiWrap.style.display = 'none';
+        qrLoaded = false;
+        holdTimerRemaining = null;
+      }
+
+      // Confirmed Booking Banner (Doomsday Theme + Emerald Embers)
+      const confirmedBanner = document.getElementById('confirmedBanner');
+      if (state === 'CONFIRMED') {
+        const wasVisible = confirmedBanner.classList.contains('visible');
+        confirmedBanner.classList.add('visible');
+        const detail = data.state_detail || {};
+        if (detail.booking_id) document.getElementById('confirmedBookingId').textContent = detail.booking_id;
+        if (detail.movie) document.getElementById('confirmedMovie').textContent = detail.movie;
+        if (detail.venue) document.getElementById('confirmedVenue').textContent = detail.venue;
+        if (detail.show_time) document.getElementById('confirmedShowtime').textContent = detail.show_time;
+        const chipsWrap = document.getElementById('doomSeatChips');
+        if (detail.seats) {
+          const seatArr = Array.isArray(detail.seats)
+            ? detail.seats
+            : String(detail.seats).split(',').map(s => s.trim()).filter(Boolean);
+          const seatStr = seatArr.join(', ');
+          const totalStr = detail.total_price ? ` • ₹${detail.total_price}` : '';
+          document.getElementById('confirmedSeats').textContent = `${detail.ticket_count || seatArr.length || 5} Tickets (${detail.category ? detail.category + ' — ' : ''}${seatStr})${totalStr}`;
+          if (chipsWrap) {
+            chipsWrap.innerHTML = seatArr.map((s, idx) =>
+              `<span class="doom-seat-chip" style="animation-delay:${0.35 + idx * 0.08}s">${s}</span>`
+            ).join('');
+          }
+        }
+        if (!wasVisible) {
+          replayDoomReveal();
+        }
+      } else {
+        confirmedBanner.classList.remove('visible');
+        confirmedBanner.classList.remove('doom-animate');
+        stopDoomEmbers();
+      }
+
+      // Heartbeat, STALE warning, failure code, & session indicator
+      if (data.last_heartbeat) {
+        const hbTime = data.last_heartbeat.split('T')[1] || data.last_heartbeat;
+        document.getElementById('heartbeatTimer').textContent = hbTime;
+      } else {
+        document.getElementById('heartbeatTimer').textContent = isRunning ? 'Active' : 'Idle';
+      }
+      const staleBadge = document.getElementById('staleHeartbeatBadge');
+      if (staleBadge) {
+        if (data.heartbeat_stale) {
+          staleBadge.textContent = 'STALE';
+          staleBadge.title = data.stale_warning || 'Heartbeat is stale';
+          staleBadge.style.display = 'inline-flex';
+          label.textContent = 'Watching (STALE)';
+        } else {
+          staleBadge.style.display = 'none';
+        }
+      }
+      const fcBadge = document.getElementById('failureCodeBadge');
+      if (fcBadge) {
+        if (data.failure_code) {
+          fcBadge.textContent = data.failure_code;
+          fcBadge.style.display = 'inline-flex';
+        } else {
+          fcBadge.style.display = 'none';
+          fcBadge.textContent = '';
+        }
+      }
+      if (data.last_login_info) {
+        const badge = document.getElementById('loginSessionBadge');
+        if (data.last_login_info.logged_in) {
+          badge.textContent = 'Login OK';
+          badge.className = 'badge badge-available';
+        } else {
+          badge.textContent = 'Login Expired!';
+          badge.className = 'badge badge-sold-out';
+        }
+      }
+
+      // Poll interval setup
+      if (data.poll_interval_seconds) {
+        pollIntervalSeconds = data.poll_interval_seconds;
+      }
+
+      // Target Config Card
+      if (data.config) {
+        const cfg = data.config;
+        if (cfg.movie) {
+          document.getElementById('targetMovie').textContent = cfg.movie.name || 'Operation Mole';
+          const fmtStr = cfg.movie.formats && cfg.movie.formats.length > 0 ? cfg.movie.formats.join(', ') : (cfg.movie.format || '2D');
+          document.getElementById('targetFormat').textContent = `${cfg.movie.language || 'English'} • ${fmtStr}`;
+        }
+        if (cfg.dates) {
+          document.getElementById('targetDates').textContent = cfg.dates.join(', ');
+        }
+        if (cfg.time_window) {
+          document.getElementById('targetTimeWindow').textContent = `${cfg.time_window.start} - ${cfg.time_window.end}`;
+        }
+        if (cfg.seats) {
+          const seatMode = cfg.seats.allow_split
+            ? 'split ok'
+            : (cfg.seats.allow_stacked_fallback ? 'contiguous / 3+2' : 'contiguous');
+          document.getElementById('targetSeats').textContent = `${cfg.seats.count} tickets (${seatMode})`;
+        }
+        document.getElementById('targetBudget').textContent = `Max ₹${cfg.max_price_per_ticket || 350} / tkt (₹${cfg.max_total_price || 2000} total)`;
+
+        if (cfg.theatres && Array.isArray(cfg.theatres)) {
+          const drawerOpen = document.getElementById('settingsDrawer').classList.contains('active');
+          if (!drawerOpen) {
+            theatresList = [...cfg.theatres];
+          }
+          renderTheatresPills(cfg.theatres);
+        }
+      }
+
+      // Shows Table (optional)
+      if (data.shows && document.getElementById('showsTableBody')) {
+        renderShowsTable(data.shows);
+      }
+
+      // Timeline Events (optional)
+      if (data.events && document.getElementById('timelineContainer')) {
+        renderTimeline(data.events);
+      }
+    }
+
+    function formatHoldTimer(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      document.getElementById('urgentTimer').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderTheatresPills(theatres) {
+      const container = document.getElementById('targetTheatres');
+      container.innerHTML = '';
+      theatres.forEach((t, i) => {
+        const pill = document.createElement('span');
+        pill.className = 'theatre-pill';
+        pill.textContent = `${i + 1}. ${t}`;
+        container.appendChild(pill);
+      });
+    }
+
+    function renderShowsTable(shows) {
+      const tbody = document.getElementById('showsTableBody');
+      const badge = document.getElementById('showsCountBadge');
+      if (!tbody || !badge) return;
+      badge.textContent = `${shows.length} show${shows.length === 1 ? '' : 's'}`;
+
+      if (!shows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No showtimes tracked yet. Polling BookMyShow...</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = shows.map(s => {
+        let availClass = 'badge-available';
+        const st = (s.status || '').toUpperCase();
+        if (st.includes('FAST') || st.includes('FILLING')) availClass = 'badge-fast-filling';
+        else if (st.includes('SOLD') || st.includes('FULL')) availClass = 'badge-sold-out';
+
+        let matchBadge = '';
+        if (s.is_match) {
+          matchBadge = `<span class="badge badge-matched">✅ Match</span>`;
+        } else if (s.rejection_reason) {
+          matchBadge = `<span class="badge badge-rejected" title="${s.rejection_reason}">❌ ${s.rejection_reason}</span>`;
+        } else {
+          matchBadge = `<span class="badge badge-rejected">—</span>`;
+        }
+
+        return `
+          <tr>
+            <td style="font-weight: 600;">${s.venue || 'Cinema'}</td>
+            <td>${s.show_date || ''} • <strong>${s.show_time || ''}</strong></td>
+            <td>${s.price_display || '—'}</td>
+            <td><span class="badge ${availClass}">${s.status}</span></td>
+            <td>${matchBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTimeline(events) {
+      const container = document.getElementById('timelineContainer');
+      if (!container) return;
+      if (!events.length) {
+        container.innerHTML = `<div class="empty-state">No activity events logged yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = events.map(e => `
+        <div class="timeline-item">
+          <div class="timeline-icon">${e.icon}</div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <span class="timeline-title">${e.title}</span>
+              <span class="timeline-time">${e.time_display}</span>
+            </div>
+            <div class="timeline-desc">${e.desc}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Timer tick every second
+    setInterval(() => {
+      // Countdown to next check
+      if (secondsToNextCheck > 0) {
+        secondsToNextCheck--;
+      } else {
+        secondsToNextCheck = pollIntervalSeconds;
+      }
+      const m = Math.floor(secondsToNextCheck / 60);
+      const s = secondsToNextCheck % 60;
+      document.getElementById('nextCheckTimer').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+      // Seat hold timer countdown
+      if (holdTimerRemaining !== null && holdTimerRemaining > 0) {
+        holdTimerRemaining--;
+        formatHoldTimer(holdTimerRemaining);
+      }
+    }, 1000);
+
+    // Watcher actions
+    async function startWatcher() {
+      const res = await apiPost('/api/action/start');
+      secondsToNextCheck = pollIntervalSeconds;
+      fetchStatus();
+    }
+
+    async function stopWatcher() {
+      await apiPost('/api/action/stop');
+      fetchStatus();
+    }
+
+    async function runDryRun() {
+      document.getElementById('dryRunModal').classList.add('active');
+      document.getElementById('dryRunOutput').textContent = 'Executing dry run check...';
+      const res = await apiPost('/api/action/dry-run');
+      if (res && res.result) {
+        document.getElementById('dryRunOutput').textContent = res.result.output || 'Check completed.';
+      } else {
+        document.getElementById('dryRunOutput').textContent = 'Dry run failed to execute.';
+      }
+    }
+
+    function closeDryRunModal() {
+      document.getElementById('dryRunModal').classList.remove('active');
+    }
+
+    // Auto-Pay toggle handling with safety confirmation
+    function handleAutoPayToggle(checkbox) {
+      if (checkbox.checked) {
+        checkbox.checked = false; // keep off until confirmed
+        pendingAutoPayState = true;
+        document.getElementById('confirmModal').classList.add('active');
+      } else {
+        apiPost('/api/action/toggle-auto-pay', { enabled: false }).then(fetchStatus);
+      }
+    }
+
+    function confirmAutoPay() {
+      document.getElementById('confirmModal').classList.remove('active');
+      document.getElementById('toggleAutoPay').checked = true;
+      apiPost('/api/action/toggle-auto-pay', { enabled: true }).then(fetchStatus);
+    }
+
+    function cancelAutoPay() {
+      document.getElementById('confirmModal').classList.remove('active');
+      document.getElementById('toggleAutoPay').checked = false;
+    }
+
+    // Settings Drawer logic
+    function openDrawer() {
+      document.getElementById('drawerOverlay').classList.add('active');
+      document.getElementById('settingsDrawer').classList.add('active');
+      const errBox = document.getElementById('drawerError');
+      errBox.style.display = 'none';
+
+      // Pre-fill fields from target card
+      fetch('/api/status')
+        .then(r => {
+          if (!r.ok) throw new Error(`Status ${r.status}`);
+          return r.json();
+        })
+        .then(d => {
+          const cfg = d.config || {};
+          if (cfg.movie) {
+            document.getElementById('cfgMovieName').value = cfg.movie.name || '';
+            document.getElementById('cfgMovieSlug').value = cfg.movie.slug || '';
+            document.getElementById('cfgEventCode').value = cfg.movie.event_code || '';
+            document.getElementById('cfgLanguage').value = cfg.movie.language || '';
+            const fmtDisplay = (cfg.movie.formats && cfg.movie.formats.length)
+              ? cfg.movie.formats.join(', ')
+              : (cfg.movie.format || '2D');
+            document.getElementById('cfgFormat').value = fmtDisplay;
+          }
+          if (cfg.dates) document.getElementById('cfgDates').value = cfg.dates.join(', ');
+          if (cfg.time_window) {
+            document.getElementById('cfgTimeStart').value = cfg.time_window.start || '18:00';
+            document.getElementById('cfgTimeEnd').value = cfg.time_window.end || '23:45';
+          }
+          if (cfg.seats) document.getElementById('cfgSeatCount').value = cfg.seats.count || 4;
+          document.getElementById('cfgMaxTicketPrice').value = cfg.max_price_per_ticket || 350;
+
+          if (cfg.theatres) {
+            theatresList = [...cfg.theatres];
+            renderTheatresReorder();
+          }
+        })
+        .catch(() => {
+          errBox.textContent = 'Could not load current settings from server.';
+          errBox.style.display = 'block';
+        });
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.remove('active');
+      document.getElementById('settingsDrawer').classList.remove('active');
+    }
+
+    function renderTheatresReorder() {
+      const container = document.getElementById('theatresReorderList');
+      container.innerHTML = theatresList.map((t, idx) => `
+        <div class="reorder-item">
+          <span>${idx + 1}. ${t}</span>
+          <div class="reorder-btns">
+            ${idx > 0 ? `<button class="reorder-btn" onclick="moveTheatre(${idx}, -1)">▲</button>` : ''}
+            ${idx < theatresList.length - 1 ? `<button class="reorder-btn" onclick="moveTheatre(${idx}, 1)">▼</button>` : ''}
+            <button class="reorder-btn" onclick="removeTheatre(${idx})" style="color: var(--danger);">&times;</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function moveTheatre(idx, dir) {
+      const target = idx + dir;
+      if (target >= 0 && target < theatresList.length) {
+        const item = theatresList.splice(idx, 1)[0];
+        theatresList.splice(target, 0, item);
+        renderTheatresReorder();
+      }
+    }
+
+    function removeTheatre(idx) {
+      theatresList.splice(idx, 1);
+      renderTheatresReorder();
+    }
+
+    function addTheatre() {
+      const inp = document.getElementById('newTheatreInput');
+      const val = inp.value.trim();
+      if (val) {
+        theatresList.push(val);
+        inp.value = '';
+        renderTheatresReorder();
+      }
+    }
+
+    async function saveSettings() {
+      const errBox = document.getElementById('drawerError');
+      errBox.style.display = 'none';
+
+      const datesStr = document.getElementById('cfgDates').value;
+      const dates = datesStr.split(',').map(s => s.trim()).filter(Boolean);
+      if (dates.length === 0) {
+        errBox.textContent = 'Please enter at least one target date (YYYY-MM-DD).';
+        errBox.style.display = 'block';
+        return;
+      }
+      if (!theatresList || theatresList.length === 0) {
+        errBox.textContent = 'Please add at least one theatre.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      const seatCount = parseInt(document.getElementById('cfgSeatCount').value, 10) || 4;
+      const maxTicket = parseFloat(document.getElementById('cfgMaxTicketPrice').value) || 350;
+
+      const slugVal = document.getElementById('cfgMovieSlug').value.trim();
+      const eventCodeVal = document.getElementById('cfgEventCode').value.trim();
+      const langVal = document.getElementById('cfgLanguage').value.trim();
+      const fmtList = document.getElementById('cfgFormat').value
+        .split(',')
+        .map(s => s.trim().toUpperCase())
+        .filter(Boolean);
+
+      const payload = {
+        movie: {
+          name: document.getElementById('cfgMovieName').value.trim(),
+          slug: slugVal || null,
+          event_code: eventCodeVal || null,
+          language: langVal || null,
+          format: fmtList[0] || '2D',
+          formats: fmtList.length > 1 ? fmtList : null,
+        },
+        dates: dates,
+        theatres: theatresList,
+        time_window: {
+          start: document.getElementById('cfgTimeStart').value.trim(),
+          end: document.getElementById('cfgTimeEnd').value.trim(),
+        },
+        seats: {
+          count: seatCount,
+        },
+        max_price_per_ticket: maxTicket,
+        max_total_price: Math.round(seatCount * maxTicket * 1.25),
+      };
+
+      try {
+        const res = await apiPost('/api/config', payload);
+        if (res && res.success) {
+          closeDrawer();
+          fetchStatus();
+        } else {
+          errBox.textContent = (res && res.error) ? res.error : 'Failed to save configuration';
+          errBox.style.display = 'block';
+        }
+      } catch (err) {
+        errBox.textContent = 'Network error while saving configuration.';
+        errBox.style.display = 'block';
+      }
+    }
+
+    // Polling & SSE Realtime Connection
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        if (res.ok) {
+          const data = await res.json();
+          updateStatusUI(data);
+        }
+      } catch (err) {
+        console.error("Status fetch error", err);
+      }
+    }
+
+    function setupLiveUpdates() {
+      // Setup Server-Sent Events (SSE)
+      try {
+        const evtSource = new EventSource('/api/stream');
+        evtSource.onmessage = (e) => {
+          try {
+            const data = JSON.parse(e.data);
+            updateStatusUI(data);
+          } catch(err) {}
+        };
+        evtSource.onerror = () => {
+          // If SSE encounters an issue, fallback to 3s polling
+          evtSource.close();
+          setInterval(fetchStatus, 3000);
+        };
+      } catch (e) {
+        setInterval(fetchStatus, 3000);
+      }
+    }
+
+    const YT_BG_EMBED_URL = "https://www.youtube.com/embed/f17J3AXVK5w?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=f17J3AXVK5w&iv_load_policy=3&disablekb=1&fs=0";
+
+    function applyBgVideoState(enabled) {
+      const btn = document.getElementById('btnToggleBg');
+      const frame = document.getElementById('ytBgFrame');
+      if (enabled) {
+        document.body.classList.remove('bg-video-off');
+        document.body.classList.add('bg-video-on');
+        if (frame && frame.getAttribute('src') !== YT_BG_EMBED_URL) {
+          frame.setAttribute('src', YT_BG_EMBED_URL);
+        }
+        if (btn) btn.textContent = 'BG: On';
+      } else {
+        document.body.classList.remove('bg-video-on');
+        document.body.classList.add('bg-video-off');
+        if (frame) frame.setAttribute('src', 'about:blank');
+        if (btn) btn.textContent = 'BG: Off';
+      }
+    }
+
+    function toggleBgVideo() {
+      const currentlyOn = document.body.classList.contains('bg-video-on');
+      const next = !currentlyOn;
+      try {
+        localStorage.setItem('showwatch_bg_video', next ? 'on' : 'off');
+      } catch (e) {}
+      applyBgVideoState(next);
+    }
+
+    let doomEmberRaf = null;
+    let doomEmbers = [];
+
+    function startDoomEmbers() {
+      const canvas = document.getElementById('doomEmbersCanvas');
+      const banner = document.getElementById('confirmedBanner');
+      if (!canvas || !banner) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const resize = () => {
+        canvas.width = banner.clientWidth || 680;
+        canvas.height = banner.clientHeight || 260;
+      };
+      resize();
+
+      if (!doomEmbers.length) {
+        for (let i = 0; i < 28; i++) {
+          doomEmbers.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: 1.2 + Math.random() * 2.4,
+            vy: 0.45 + Math.random() * 0.9,
+            vx: (Math.random() - 0.5) * 0.45,
+            a: 0.35 + Math.random() * 0.65,
+          });
+        }
+      }
+
+      if (doomEmberRaf) return;
+      const step = () => {
+        if (!banner.classList.contains('visible')) {
+          doomEmberRaf = null;
+          return;
+        }
+        if (canvas.width !== banner.clientWidth || canvas.height !== banner.clientHeight) {
+          resize();
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of doomEmbers) {
+          p.y -= p.vy;
+          p.x += p.vx;
+          if (p.y < -6) {
+            p.y = canvas.height + 6;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(52, 211, 153, ${p.a})`;
+          ctx.shadowColor = '#10ff9d';
+          ctx.shadowBlur = 10;
+          ctx.fill();
+        }
+        doomEmberRaf = requestAnimationFrame(step);
+      };
+      doomEmberRaf = requestAnimationFrame(step);
+    }
+
+    function stopDoomEmbers() {
+      if (doomEmberRaf) {
+        cancelAnimationFrame(doomEmberRaf);
+        doomEmberRaf = null;
+      }
+    }
+
+    function replayDoomReveal() {
+      const banner = document.getElementById('confirmedBanner');
+      if (!banner) return;
+      banner.classList.remove('doom-animate');
+      void banner.offsetWidth;
+      banner.classList.add('doom-animate');
+      startDoomEmbers();
+    }
+
+    // Initial load
+    try {
+      const savedBg = localStorage.getItem('showwatch_bg_video');
+      applyBgVideoState(savedBg !== 'off');
+    } catch (e) {
+      applyBgVideoState(true);
+    }
+    fetchStatus();
+    setupLiveUpdates();
+  </script>
+</body>
+</html>

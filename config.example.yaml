@@ -1,0 +1,76 @@
+# ShowWatch configuration. Copy to config.yaml and edit.
+# Secrets (tokens, API keys, BMS_UPI_ID, BMS_EMAIL, BMS_PHONE, NTFY_TOPIC) go in .env, NOT here.
+
+city: coimbatore
+
+movie:
+  name: "Example Movie"        # as shown on BookMyShow (case-insensitive substring match)
+  language: Tamil              # optional; null = accept any language
+  format: 2D                   # 2D | 3D | IMAX | IMAX 3D | 4DX | 4DX 3D | ICE
+  # formats: ["2D", "3D"]      # optional list of acceptable formats (overrides single format)
+  # event_code: "ET00123456"   # optional BookMyShow event code (^ET\d{6,10}$)
+  # slug: "example-movie"      # optional URL slug (^[a-z0-9-]+$)
+
+# Priority order: first = most preferred. Words are matched case-insensitively across venue, screen, and format.
+theatres:
+  - Brookefields
+  - Fun Republic
+  - KG Cinemas
+  - Karpagam
+
+# Per-theatre overrides (optional; falls back to global values):
+theatre_overrides:
+  "Brookefields":
+    max_price_per_ticket: 350
+    preferred_rows: [H, J, K]
+    avoid_rows: [A, B]
+
+dates:                         # YYYY-MM-DD (one or more)
+  - "2026-11-21"
+  - "2026-11-22"
+
+time_window:
+  start: "18:00"
+  end: "22:30"
+
+seats:
+  count: 2                     # 1-10
+  preferred_rows: [H, J, K]    # tried first, in this order
+  avoid_rows: [A, B]           # never pick these
+  zone: center                 # center | any | aisle
+  allow_split: false           # if true, may fall back to non-contiguous seats anywhere
+  allow_stacked_fallback: false # if true (and count >= 3), falls back to aligned adjacent-row split (e.g. 3+2)
+
+max_price_per_ticket: 300      # INR, ticket price excluding convenience fee
+max_total_price: 750           # INR, order total incl. fees; summary must be <= this
+
+payment:
+  method_label: "UPI"          # label only, e.g. "UPI", "Saved card ending 1234", never credentials
+  auto_select_payment: false   # KILL SWITCH. false = stop at order summary.
+  veto_seconds: 15             # 0-300s veto window after summary verified before Pay click
+  auto_retry_expired_qr: true  # safely release lock & retry only after verifying 0 bookings on My Bookings
+  max_qr_retries: 2            # 0-5 max automatic retries for unpaid expired dynamic UPI QRs
+
+polling:
+  interval_seconds: 120        # minimum 60
+  jitter_seconds: 45           # 0-600
+  active_hours:
+    start: "08:00"
+    end: "23:30"
+  hot_windows:                 # Optional windows with accelerated polling (interval >= 60s, jitter >= 15s)
+    - start: "09:00"
+      end: "10:30"
+      interval_seconds: 60
+      jitter_seconds: 15
+
+assist:
+  enabled: true                # open the matched show and pick seats automatically
+  seat_hold_wait_seconds: 600  # 60-1800s fallback wait for confirmation after Pay
+
+notify:
+  telegram: true
+  desktop: true
+  ntfy: true
+  whatsapp: true
+  heartbeat_hours: 1           # 1-24h periodic heartbeat notification
+  stale_heartbeat_minutes: 15  # 1-1440m threshold before WATCHING state is flagged STALE

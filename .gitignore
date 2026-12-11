@@ -1,0 +1,34 @@
+# Secrets & local user configuration
+.env
+.env.*
+!.env.example
+config.yaml
+
+# Runtime data, logs, failure dumps, and QR screenshots
+data/
+logs/
+dumps/
+scratch/
+*.log
+*.jsonl
+latest_upi_qr*.png
+*-summary_*.png
+*upi_qr*.png
+
+# Archives & virtual environments
+*.zip
+.venv/
+venv/
+
+# Python & tooling caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3

@@ -1,0 +1,12 @@
+city: coimbatore
+movie:
+  name: "Example Movie"
+  language: Tamil
+  format: 2D
+theatres: [Brookefields, Fun Republic, KG Cinemas, Karpagam]
+dates: ["2026-11-21"]
+time_window: {start: "18:00", end: "22:30"}
+seats: {count: 2, preferred_rows: [H, J, K], avoid_rows: [A, B], zone: center}
+max_price_per_ticket: 300
+payment: {method_label: "UPI", auto_select_payment: false}
+polling: {interval_seconds: 120, jitter_seconds: 45}
